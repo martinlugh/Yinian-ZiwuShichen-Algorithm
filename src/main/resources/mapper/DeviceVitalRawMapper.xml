@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 设备生命体征原始数据 Mapper XML -->
+<mapper namespace="com.yinian.ziwushichen.mapper.DeviceVitalRawMapper">
+
+    <!-- 基础结果映射（与 MyBatis-Plus 自动映射保持一致）-->
+    <resultMap id="BaseResultMap" type="com.yinian.ziwushichen.domain.entity.DeviceVitalRaw">
+        <id     column="id"                    property="id"/>
+        <result column="user_id"               property="userId"/>
+        <result column="device_id"             property="deviceId"/>
+        <result column="heart_rate"            property="heartRate"/>
+        <result column="spo2"                  property="spo2"/>
+        <result column="rr_intervals"          property="rrIntervals"/>
+        <result column="emotion_state"         property="emotionState"/>
+        <result column="device_stress_score"   property="deviceStressScore"/>
+        <result column="device_fatigue_score"  property="deviceFatigueScore"/>
+        <result column="device_recovery_score" property="deviceRecoveryScore"/>
+        <result column="measure_time"          property="measureTime"/>
+        <result column="meridian_time_slot"    property="meridianTimeSlot"/>
+        <result column="data_quality_flag"     property="dataQualityFlag"/>
+        <result column="deleted"               property="deleted"/>
+        <result column="create_time"           property="createTime"/>
+    </resultMap>
+
+    <!--
+        查询指定用户、时辰、时间窗口内的有效数据
+        业务约束：窗口边界由 MeridianTimeEngine 保证已裁剪至时辰内，此处不再二次校验
+    -->
+    <select id="selectByUserSlotWindow" resultMap="BaseResultMap">
+        SELECT *
+        FROM device_vital_raw
+        WHERE user_id           = #{userId}
+          AND meridian_time_slot = #{meridianTimeSlot}
+          AND measure_time      BETWEEN #{windowStart} AND #{windowEnd}
+          AND data_quality_flag = 1
+          AND deleted           = 0
+        ORDER BY measure_time ASC
+    </select>
+
+    <!-- 统计指定时辰窗口内的有效数据点数量 -->
+    <select id="countByUserSlotWindow" resultType="int">
+        SELECT COUNT(*)
+        FROM device_vital_raw
+        WHERE user_id            = #{userId}
+          AND meridian_time_slot = #{meridianTimeSlot}
+          AND measure_time       BETWEEN #{windowStart} AND #{windowEnd}
+          AND data_quality_flag  = 1
+          AND deleted            = 0
+    </select>
+
+</mapper>

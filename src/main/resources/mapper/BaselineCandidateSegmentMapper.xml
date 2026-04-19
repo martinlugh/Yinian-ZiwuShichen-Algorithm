@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 基线候选片段 Mapper XML -->
+<mapper namespace="com.yinian.ziwushichen.mapper.BaselineCandidateSegmentMapper">
+
+    <resultMap id="BaseResultMap" type="com.yinian.ziwushichen.domain.entity.BaselineCandidateSegment">
+        <id     column="id"                      property="id"/>
+        <result column="user_id"                 property="userId"/>
+        <result column="snapshot_id"             property="snapshotId"/>
+        <result column="segment_date"            property="segmentDate"/>
+        <result column="meridian_time_slot"      property="meridianTimeSlot"/>
+        <result column="eligibility_level"       property="eligibilityLevel"/>
+        <result column="used_in_baseline"        property="usedInBaseline"/>
+        <result column="completeness_score"      property="completenessScore"/>
+        <result column="stability_score"         property="stabilityScore"/>
+        <result column="scene_score"             property="sceneScore"/>
+        <result column="overall_candidate_score" property="overallCandidateScore"/>
+        <result column="ineligible_reason"       property="ineligibleReason"/>
+        <result column="deleted"                 property="deleted"/>
+        <result column="create_time"             property="createTime"/>
+        <result column="update_time"             property="updateTime"/>
+    </resultMap>
+
+    <!--
+        查询合格候选片段（INELIGIBLE 以外的所有等级）
+        按综合得分降序排列，优先使用高质量片段
+    -->
+    <select id="selectEligibleCandidates" resultMap="BaseResultMap">
+        SELECT *
+        FROM baseline_candidate_segment
+        WHERE user_id            = #{userId}
+          AND meridian_time_slot = #{meridianTimeSlot}
+          AND segment_date       BETWEEN #{startDate} AND #{endDate}
+          AND eligibility_level  != 'INELIGIBLE'
+          AND deleted            = 0
+        ORDER BY overall_candidate_score DESC, segment_date DESC
+    </select>
+
+    <!--
+        查询优质候选片段（HIGH_QUALITY 等级）
+        用于判断是否满足 PERSONAL_HEALTHY 基线构建条件
+    -->
+    <select id="selectHighQualityCandidates" resultMap="BaseResultMap">
+        SELECT *
+        FROM baseline_candidate_segment
+        WHERE user_id            = #{userId}
+          AND meridian_time_slot = #{meridianTimeSlot}
+          AND segment_date       BETWEEN #{startDate} AND #{endDate}
+          AND eligibility_level  = 'HIGH_QUALITY'
+          AND deleted            = 0
+        ORDER BY overall_candidate_score DESC, segment_date DESC
+    </select>
+
+    <!-- 批量标记候选片段为已纳入基线计算 -->
+    <update id="markAsUsedInBaseline">
+        UPDATE baseline_candidate_segment
+        SET used_in_baseline = 1
+        WHERE snapshot_id IN
+        <foreach collection="snapshotIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        AND deleted = 0
+    </update>
+
+</mapper>

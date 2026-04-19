@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 用户子午时辰基线 Mapper XML -->
+<mapper namespace="com.yinian.ziwushichen.mapper.UserMeridianBaselineMapper">
+
+    <resultMap id="BaseResultMap" type="com.yinian.ziwushichen.domain.entity.UserMeridianBaseline">
+        <id     column="id"                 property="id"/>
+        <result column="user_id"            property="userId"/>
+        <result column="meridian_time_slot" property="meridianTimeSlot"/>
+        <result column="baseline_type"      property="baselineType"/>
+        <result column="version"            property="version"/>
+        <result column="is_current"         property="isCurrent"/>
+        <result column="based_on_days"      property="basedOnDays"/>
+        <result column="data_start_date"    property="dataStartDate"/>
+        <result column="data_end_date"      property="dataEndDate"/>
+        <result column="hr_mean"            property="hrMean"/>
+        <result column="hr_std"             property="hrStd"/>
+        <result column="hr_lower_bound"     property="hrLowerBound"/>
+        <result column="hr_upper_bound"     property="hrUpperBound"/>
+        <result column="spo2_mean"          property="spo2Mean"/>
+        <result column="spo2_std"           property="spo2Std"/>
+        <result column="spo2_lower_bound"   property="spo2LowerBound"/>
+        <result column="hrv_rmssd_mean"     property="hrvRmssdMean"/>
+        <result column="hrv_rmssd_std"      property="hrvRmssdStd"/>
+        <result column="stress_mean"        property="stressMean"/>
+        <result column="fatigue_mean"       property="fatigueMean"/>
+        <result column="recovery_mean"      property="recoveryMean"/>
+        <result column="remark"             property="remark"/>
+        <result column="deleted"            property="deleted"/>
+        <result column="create_time"        property="createTime"/>
+        <result column="update_time"        property="updateTime"/>
+    </resultMap>
+
+    <!--
+        查询当前生效的最高优先级基线
+        优先级顺序：PERSONAL_STABLE(3) > PERSONAL_HEALTHY(2) > GENERAL_REFERENCE(1)
+        当同一时辰存在多种类型基线时，返回优先级最高的那条
+    -->
+    <select id="selectBestCurrentBaseline" resultMap="BaseResultMap">
+        SELECT *
+        FROM user_meridian_baseline
+        WHERE user_id            = #{userId}
+          AND meridian_time_slot = #{meridianTimeSlot}
+          AND is_current         = 1
+          AND deleted            = 0
+        ORDER BY CASE baseline_type
+                     WHEN 'PERSONAL_STABLE'   THEN 3
+                     WHEN 'PERSONAL_HEALTHY'  THEN 2
+                     WHEN 'GENERAL_REFERENCE' THEN 1
+                     ELSE 0
+                 END DESC
+        LIMIT 1
+    </select>
+
+</mapper>
