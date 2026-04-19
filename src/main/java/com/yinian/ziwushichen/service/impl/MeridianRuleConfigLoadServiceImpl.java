@@ -86,6 +86,15 @@ public class MeridianRuleConfigLoadServiceImpl implements MeridianRuleConfigLoad
                 .build();
     }
 
+    @Override
+    public Map<MeridianTimeSlotEnum, SlotRuleConfigVO> getAllSlotConfigs() {
+        Map<MeridianTimeSlotEnum, SlotRuleConfigVO> result = new EnumMap<>(MeridianTimeSlotEnum.class);
+        for (MeridianTimeSlotEnum slot : MeridianTimeSlotEnum.values()) {
+            result.put(slot, getSlotConfig(slot));
+        }
+        return result;
+    }
+
     private double nonNull(Double val, double def) { return val != null ? val : def; }
     private double nonNull(Double val, double def2, boolean dummy) { return val != null ? val : def2; }
     private int    nonNull(Integer val, int def)   { return val != null ? val : def; }
